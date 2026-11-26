@@ -6,6 +6,12 @@ housekeeping, maintenance, billing and reporting operations from one tenant-isol
 
 > The cloud architecture, security and DevSecOps work exists to support the hotel workflow, not to be the product.
 
+![Operations dashboard](docs/screenshots/dashboard.webp)
+
+| Rooms | Integrations |
+|---|---|
+| ![Rooms](docs/screenshots/rooms.webp) | ![Integrations](docs/screenshots/integrations.webp) |
+
 ---
 
 ## Table of contents
