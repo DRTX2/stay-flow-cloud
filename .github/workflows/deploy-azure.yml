@@ -1,10 +1,7 @@
 name: Deploy Azure
 
 on:
-  workflow_run:
-    workflows: [CI]
-    branches: [main]
-    types: [completed]
+  # Manual only: there is no active Azure subscription. Restore the workflow_run trigger on CI to auto-deploy.
   workflow_dispatch:
     inputs:
       resource_group:
