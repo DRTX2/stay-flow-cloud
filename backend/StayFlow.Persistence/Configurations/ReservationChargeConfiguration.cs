@@ -15,6 +15,7 @@ internal sealed class ReservationChargeConfiguration : IEntityTypeConfiguration<
 
         builder.Property(c => c.Description).IsRequired().HasMaxLength(120);
         builder.Property(c => c.UnitPrice).HasPrecision(18, 2);
+        builder.HasIndex(c => new { c.TenantId, c.SourceOrderLineId }).IsUnique().HasFilter("\"SourceOrderLineId\" IS NOT NULL");
         builder.Ignore(c => c.Amount);
 
         builder.HasIndex(c => new { c.TenantId, c.ReservationId });

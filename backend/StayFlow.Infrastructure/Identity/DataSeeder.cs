@@ -7,7 +7,10 @@ using Microsoft.Extensions.Logging;
 using OpenIddict.Abstractions;
 using StayFlow.Application.Common.Authorization;
 using StayFlow.Domain.Guests;
+using StayFlow.Domain.Inventory;
+using StayFlow.Domain.Procurement;
 using StayFlow.Domain.Rooms;
+using StayFlow.Domain.Services;
 using StayFlow.Domain.Tenants;
 using StayFlow.Persistence;
 using StayFlow.Persistence.Identity;
@@ -56,6 +59,7 @@ public sealed class DataSeeder(
         var tenantId = await SeedDemoTenantAsync(context, cancellationToken);
         await SeedAdminUserAsync(services, configuration, tenantId);
         await SeedSampleInventoryAsync(context, tenantId, cancellationToken);
+        await SeedInventoryAndProcurementAsync(context, tenantId, cancellationToken);
 
         logger.LogInformation("Seed complete. Check Seeding:AdminEmail configuration for login credentials.");
     }
@@ -422,6 +426,47 @@ public sealed class DataSeeder(
         guest.TenantId = tenantId;
         context.Guests.Add(guest);
 
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
+    private static async Task SeedInventoryAndProcurementAsync(StayFlowDbContext context, Guid tenantId, CancellationToken cancellationToken)
+    {
+        if (await context.InventoryItems.IgnoreQueryFilters().AnyAsync(x => x.TenantId == tenantId && x.Sku == "FNB-COFFEE", cancellationToken))
+        {
+            return;
+        }
+
+        var location = StockLocation.CreateDefault();
+        var food = InventoryCategory.Create("Food & Beverage");
+        var pantry = InventoryCategory.Create("Pantry", food.Id);
+        location.TenantId = tenantId;
+        food.TenantId = tenantId;
+        pantry.TenantId = tenantId;
+        context.StockLocations.Add(location);
+        context.InventoryCategories.AddRange(food, pantry);
+
+        var coffee = InventoryItem.Create("FNB-COFFEE", "Coffee beans", pantry.Id, location.Id, "kg", 5m, 2m);
+        coffee.TenantId = tenantId;
+        var opening = coffee.Move(StockMovementType.Adjustment, 15m, "Opening stock", "seed:opening");
+        opening.TenantId = tenantId;
+        context.InventoryItems.Add(coffee);
+        context.StockMovements.Add(opening);
+
+        var supplier = Supplier.Create("Demo Hospitality Supplies", "Purchasing Desk", "orders@example.invalid", null);
+        supplier.TenantId = tenantId;
+        context.Suppliers.Add(supplier);
+
+        var breakfast = await context.ServiceItems.IgnoreQueryFilters().FirstOrDefaultAsync(
+            x => x.TenantId == tenantId && x.Name == "Breakfast", cancellationToken);
+        if (breakfast is null)
+        {
+            breakfast = ServiceItem.Create("Breakfast", 18m, ServiceCategory.FoodAndBeverage, "Breakfast service");
+            breakfast.TenantId = tenantId;
+            context.ServiceItems.Add(breakfast);
+        }
+        var recipe = ServiceItemRecipeComponent.Create(breakfast.Id, coffee.Id, 0.025m);
+        recipe.TenantId = tenantId;
+        context.ServiceItemRecipeComponents.Add(recipe);
         await context.SaveChangesAsync(cancellationToken);
     }
 }

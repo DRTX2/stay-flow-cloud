@@ -485,3 +485,75 @@ export interface NotificationList {
   items: InAppNotification[];
   unreadCount: number;
 }
+
+// --- Inventory & procurement ------------------------------------------------
+
+export interface InventoryCategory {
+  id: string;
+  name: string;
+  parentId: string | null;
+}
+
+export interface InventoryItem {
+  id: string;
+  sku: string;
+  name: string;
+  categoryId: string;
+  stockLocationId: string;
+  unit: string;
+  currentStock: number;
+  reorderLevel: number;
+  minimumLevel: number;
+  isActive: boolean;
+  version: number;
+}
+
+export type StockMovementType = "Adjustment" | "Receipt" | "Consumption" | string;
+
+export interface StockMovement {
+  id: string;
+  inventoryItemId: string;
+  type: StockMovementType;
+  quantity: number;
+  signedDelta: number;
+  resultingBalance: number;
+  reason: string;
+  referenceKey: string;
+  createdAtUtc: string;
+}
+
+export interface Supplier {
+  id: string;
+  name: string;
+  contactName: string | null;
+  email: string | null;
+  phone: string | null;
+  isActive: boolean;
+}
+
+export const PURCHASE_ORDER_STATUSES = [
+  "Draft",
+  "Submitted",
+  "PartiallyReceived",
+  "Received",
+  "Cancelled",
+] as const;
+export type PurchaseOrderStatus = (typeof PURCHASE_ORDER_STATUSES)[number];
+
+export interface PurchaseOrderLine {
+  id: string;
+  inventoryItemId: string;
+  quantityOrdered: number;
+  quantityReceived: number;
+  unitPrice: number;
+}
+
+export interface PurchaseOrder {
+  id: string;
+  supplierId: string;
+  currency: string;
+  notes: string | null;
+  status: PurchaseOrderStatus;
+  total: number;
+  lines: PurchaseOrderLine[];
+}

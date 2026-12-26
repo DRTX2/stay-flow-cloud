@@ -1,3 +1,4 @@
+using System.Text.Json;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -34,6 +35,9 @@ public sealed class DomainEventOccurredConsumer(
             ["InvoicePaidEvent"] = new("Invoice paid", "An invoice payment has been recorded.", "billing", "/dashboard/invoices"),
             ["WorkOrderCreatedEvent"] = new("Work order created", "A new maintenance work order needs attention.", "maintenance", "/dashboard/maintenance"),
             ["WorkOrderResolvedEvent"] = new("Work order resolved", "A maintenance work order has been resolved.", "maintenance", "/dashboard/maintenance"),
+            ["StockLowEvent"] = new("Inventory low", "An inventory item has reached its reorder level.", "inventory", "/dashboard/inventory"),
+            ["PurchaseOrderSubmittedEvent"] = new("Purchase order submitted", "A purchase order has been submitted.", "procurement", "/dashboard/procurement"),
+            ["PurchaseOrderReceivedEvent"] = new("Purchase order received", "A purchase order receipt has been recorded.", "procurement", "/dashboard/procurement"),
         };
 
     public async Task Consume(ConsumeContext<DomainEventOccurred> context)
@@ -43,9 +47,20 @@ public sealed class DomainEventOccurredConsumer(
             "Integration event {EventType} (tenant {TenantId}, user {UserId}) relayed via bus",
             message.EventType, message.TenantId, message.UserId);
         metrics.RecordBusinessEvent("integration_event_consumed");
+        var eventName = EventName(message.EventType);
+        if (eventName == "StockLowEvent")
+        {
+            metrics.RecordLowStock();
+        }
+        else if (eventName == "StockMovementRecordedEvent")
+        {
+            using var payload = JsonDocument.Parse(message.Payload);
+            var type = payload.RootElement.TryGetProperty("MovementType", out var value) ? value.GetString() : "Unknown";
+            metrics.RecordStockMovement(type is "Receipt" or "Consumption" or "Adjustment" ? type : "Unknown");
+        }
 
         if (message.TenantId is not { } tenantId || tenantId == Guid.Empty
-            || !Templates.TryGetValue(EventName(message.EventType), out var template))
+            || !Templates.TryGetValue(eventName, out var template))
         {
             logger.LogDebug("No in-app notification configured for {EventType} (event {EventId})", message.EventType, message.Id);
             return;

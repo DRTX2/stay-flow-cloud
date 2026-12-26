@@ -1,22 +1,23 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Text.Json;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using StayFlow.Application.Common.Abstractions;
+using StayFlow.Application.Common.Authorization;
 using StayFlow.Application.Common.Exceptions;
 using StayFlow.Domain.Common;
+using StayFlow.Domain.Inventory;
 using StayFlow.Domain.Reservations;
 using StayFlow.Persistence;
 using StayFlow.Persistence.Identity;
 using StayFlow.Persistence.Notifications;
-using StayFlow.Application.Common.Authorization;
 
 namespace StayFlow.IntegrationTests;
 
@@ -528,6 +529,119 @@ public sealed class AuthAndApiTests(StayFlowApiFactory factory) : IClassFixture<
         refreshed.GetProperty("items").EnumerateArray()
             .Single(item => item.GetProperty("id").GetGuid() == notificationId)
             .GetProperty("readAtUtc").ValueKind.Should().Be(JsonValueKind.String);
+    }
+
+    [Fact]
+    public async Task PurchaseOrder_PartialReceipt_IsIdempotent()
+    {
+        var client = await CreateAuthenticatedClientAsync();
+        var supplierId = (await client.GetFromJsonAsync<JsonElement>("/api/v1/procurement/suppliers"))
+            .GetProperty("items")[0].GetProperty("id").GetGuid();
+        var itemId = (await client.GetFromJsonAsync<JsonElement>("/api/v1/inventory/items"))
+            .GetProperty("items")[0].GetProperty("id").GetGuid();
+        var before = (await client.GetFromJsonAsync<JsonElement>("/api/v1/inventory/items"))
+            .GetProperty("items")[0].GetProperty("currentStock").GetDecimal();
+
+        var draft = await client.PostAsJsonAsync("/api/v1/procurement/orders", new
+        {
+            supplierId,
+            currency = "USD",
+            lines = new[] { new { inventoryItemId = itemId, quantity = 10m, unitPrice = 4m } },
+        });
+        draft.EnsureSuccessStatusCode();
+        var poId = (await draft.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        (await client.PostAsync($"/api/v1/procurement/orders/{poId}/submit", null)).EnsureSuccessStatusCode();
+        var orders = await client.GetFromJsonAsync<JsonElement>("/api/v1/procurement/orders");
+        var lineId = orders.GetProperty("items").EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == poId)
+            .GetProperty("lines")[0].GetProperty("id").GetGuid();
+        var body = new { reference = "delivery-001", lines = new[] { new { purchaseOrderLineId = lineId, quantity = 4m } } };
+
+        var first = await client.PostAsJsonAsync($"/api/v1/procurement/orders/{poId}/receipts", body);
+        var second = await client.PostAsJsonAsync($"/api/v1/procurement/orders/{poId}/receipts", body);
+
+        first.EnsureSuccessStatusCode();
+        second.EnsureSuccessStatusCode();
+        (await first.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid().Should()
+            .Be((await second.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid());
+        var after = (await client.GetFromJsonAsync<JsonElement>("/api/v1/inventory/items"))
+            .GetProperty("items")[0].GetProperty("currentStock").GetDecimal();
+        after.Should().Be(before + 4m);
+    }
+
+    [Fact]
+    public async Task InventoryEndpoints_RequireAuthentication()
+    {
+        var response = await factory.CreateClient().GetAsync("/api/v1/inventory/items");
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Inventory_PostgreSqlTenantFilter_HidesOtherTenantRows()
+    {
+        _ = factory.CreateClient();
+        var tenantProvider = Substitute.For<ITenantProvider>();
+        tenantProvider.TenantId.Returns(Guid.NewGuid());
+        var options = new DbContextOptionsBuilder<StayFlowDbContext>()
+            .UseNpgsql(factory.DatabaseConnectionString).UseOpenIddict().Options;
+        await using var db = new StayFlowDbContext(options, tenantProvider);
+
+        (await db.InventoryItems.CountAsync()).Should().Be(0);
+        (await db.InventoryItems.IgnoreQueryFilters().CountAsync()).Should().BeGreaterThan(0);
+    }
+
+    [Fact]
+    public async Task Inventory_PostgreSqlXmin_RejectsConcurrentStockWrites()
+    {
+        _ = factory.CreateClient();
+        var options = new DbContextOptionsBuilder<StayFlowDbContext>()
+            .UseNpgsql(factory.DatabaseConnectionString).UseOpenIddict().Options;
+        await using var lookup = new StayFlowDbContext(options, Substitute.For<ITenantProvider>());
+        var source = await lookup.InventoryItems.IgnoreQueryFilters().AsNoTracking().FirstAsync();
+        var tenantProvider = Substitute.For<ITenantProvider>();
+        tenantProvider.TenantId.Returns(source.TenantId);
+        await using var db1 = new StayFlowDbContext(options, tenantProvider);
+        await using var db2 = new StayFlowDbContext(options, tenantProvider);
+        var item1 = await db1.InventoryItems.SingleAsync(x => x.Id == source.Id);
+        var item2 = await db2.InventoryItems.SingleAsync(x => x.Id == source.Id);
+        var movement1 = item1.Move(StockMovementType.Consumption, 0.01m, "Concurrency test", $"test:{Guid.NewGuid()}");
+        var movement2 = item2.Move(StockMovementType.Consumption, 0.01m, "Concurrency test", $"test:{Guid.NewGuid()}");
+        movement1.TenantId = source.TenantId;
+        movement2.TenantId = source.TenantId;
+        db1.StockMovements.Add(movement1);
+        db2.StockMovements.Add(movement2);
+
+        await db1.SaveChangesAsync();
+        var competingSave = async () => await db2.SaveChangesAsync();
+        await competingSave.Should().ThrowAsync<DbUpdateConcurrencyException>();
+    }
+
+    [Fact]
+    public async Task MaintenancePart_InsufficientStock_IsRejectedWithoutMovement()
+    {
+        var client = await CreateAuthenticatedClientAsync();
+        var item = (await client.GetFromJsonAsync<JsonElement>("/api/v1/inventory/items"))
+            .GetProperty("items")[0];
+        var itemId = item.GetProperty("id").GetGuid();
+        var before = item.GetProperty("currentStock").GetDecimal();
+        var workOrder = await client.PostAsJsonAsync("/api/v1/maintenance/work-orders", new
+        {
+            description = "Replace test component",
+            priority = "Medium",
+        });
+        workOrder.EnsureSuccessStatusCode();
+        var workOrderId = (await workOrder.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        var response = await client.PostAsJsonAsync($"/api/v1/maintenance/work-orders/{workOrderId}/parts", new
+        {
+            inventoryItemId = itemId,
+            quantity = before + 1m,
+            reference = $"test-{Guid.NewGuid()}",
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var after = (await client.GetFromJsonAsync<JsonElement>("/api/v1/inventory/items"))
+            .GetProperty("items")[0].GetProperty("currentStock").GetDecimal();
+        after.Should().Be(before);
     }
 
     private async Task<HttpClient> CreateAuthenticatedClientAsync()

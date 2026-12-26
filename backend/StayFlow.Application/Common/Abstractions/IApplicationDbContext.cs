@@ -4,8 +4,10 @@ using StayFlow.Domain.BookingEnquiries;
 using StayFlow.Domain.Feedback;
 using StayFlow.Domain.Guests;
 using StayFlow.Domain.Housekeeping;
+using StayFlow.Domain.Inventory;
 using StayFlow.Domain.Maintenance;
 using StayFlow.Domain.Orders;
+using StayFlow.Domain.Procurement;
 using StayFlow.Domain.Reservations;
 using StayFlow.Domain.Rooms;
 using StayFlow.Domain.Services;
@@ -34,6 +36,14 @@ public interface IApplicationDbContext
     DbSet<HousekeepingTask> HousekeepingTasks { get; }
     DbSet<WorkOrder> WorkOrders { get; }
     DbSet<Order> Orders { get; }
+    DbSet<InventoryCategory> InventoryCategories { get; }
+    DbSet<StockLocation> StockLocations { get; }
+    DbSet<InventoryItem> InventoryItems { get; }
+    DbSet<StockMovement> StockMovements { get; }
+    DbSet<Supplier> Suppliers { get; }
+    DbSet<PurchaseOrder> PurchaseOrders { get; }
+    DbSet<PurchaseReceipt> PurchaseReceipts { get; }
+    DbSet<ServiceItemRecipeComponent> ServiceItemRecipeComponents { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

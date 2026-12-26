@@ -12,6 +12,20 @@ namespace StayFlow.ContractTests;
 /// </summary>
 public sealed class PublicApiContractTests(ContractApiFactory factory) : IClassFixture<ContractApiFactory>
 {
+    [Fact]
+    public async Task InventoryAndProcurement_ExposeProtectedContracts()
+    {
+        var client = factory.CreateClient();
+        (await client.GetAsync("/api/v1/inventory/items")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await client.GetAsync("/api/v1/procurement/orders")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        var document = await client.GetFromJsonAsync<JsonElement>("/openapi/v1.json");
+        var paths = document.GetProperty("paths");
+        var routeNames = paths.EnumerateObject().Select(path => path.Name).ToList();
+        routeNames.Should().ContainEquivalentOf("/api/v1/Inventory/items");
+        routeNames.Should().ContainEquivalentOf("/api/v1/Procurement/orders/{id}/receipts");
+        routeNames.Should().ContainEquivalentOf("/api/v1/Maintenance/work-orders/{id}/parts");
+    }
+
     private const string TestAdminClientId = "stayflow-test-admin";
     private const string TestAdminClientSecret = "dev-test-admin-secret";
 

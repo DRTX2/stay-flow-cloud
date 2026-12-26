@@ -29,6 +29,10 @@ public static class Permissions
     public const string MaintenanceManage = "maintenance:manage";
     public const string OrdersManage = "orders:manage";
     public const string StaffManage = "staff:manage";
+    public const string InventoryRead = "inventory:read";
+    public const string InventoryManage = "inventory:manage";
+    public const string ProcurementRead = "procurement:read";
+    public const string ProcurementManage = "procurement:manage";
 
     /// <summary>Manage the tenant's own feature flags (within plan availability).</summary>
     public const string FeaturesManage = "features:manage";
@@ -49,6 +53,8 @@ public static class Permissions
         MaintenanceManage,
         OrdersManage,
         StaffManage,
+        InventoryRead, InventoryManage,
+        ProcurementRead, ProcurementManage,
         FeaturesManage,
         TenantsManage,
     ];
