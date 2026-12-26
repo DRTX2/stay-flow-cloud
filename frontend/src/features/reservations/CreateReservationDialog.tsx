@@ -41,7 +41,7 @@ const schema = z
     roomId: z.string().min(1, "Select a room"),
     checkIn: z.string().min(1, "Required"),
     checkOut: z.string().min(1, "Required"),
-    numberOfGuests: z.coerce.number().int().min(1, "At least 1").max(20),
+    numberOfGuests: z.coerce.number<number>().int().min(1, "At least 1").max(20),
   })
   .refine((v) => v.checkOut > v.checkIn, {
     message: "Check-out must be after check-in",

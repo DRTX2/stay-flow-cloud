@@ -13,13 +13,14 @@ public sealed class ReservationCharge : TenantEntity
     {
     }
 
-    private ReservationCharge(Guid reservationId, Guid serviceItemId, string description, int quantity, decimal unitPrice)
+    private ReservationCharge(Guid reservationId, Guid serviceItemId, string description, int quantity, decimal unitPrice, Guid? sourceOrderLineId = null)
     {
         ReservationId = reservationId;
         ServiceItemId = serviceItemId;
         Description = description;
         Quantity = quantity;
         UnitPrice = unitPrice;
+        SourceOrderLineId = sourceOrderLineId;
     }
 
     public Guid ReservationId { get; private set; }
@@ -31,6 +32,7 @@ public sealed class ReservationCharge : TenantEntity
     public int Quantity { get; private set; }
 
     public decimal UnitPrice { get; private set; }
+    public Guid? SourceOrderLineId { get; private set; }
 
     public decimal Amount => UnitPrice * Quantity;
 
@@ -55,4 +57,7 @@ public sealed class ReservationCharge : TenantEntity
 
         return new ReservationCharge(reservationId, service.Id, service.Name, quantity, service.Price);
     }
+
+    public static ReservationCharge CreateForOrder(Guid reservationId, Guid serviceItemId, Guid orderLineId, string description, int quantity, decimal unitPrice)
+        => new(reservationId, serviceItemId, description, quantity, unitPrice, orderLineId);
 }

@@ -14,6 +14,8 @@ public sealed class StayFlowMetrics : IDisposable
     private readonly Counter<long> _jobOutcomes;
     private readonly Counter<long> _notifications;
     private readonly Counter<long> _businessEvents;
+    private readonly Counter<long> _stockMovements;
+    private readonly Counter<long> _lowStock;
     private long _outboxPending;
     private long _outboxOldestAgeBits;
 
@@ -24,6 +26,8 @@ public sealed class StayFlowMetrics : IDisposable
         _jobOutcomes = _meter.CreateCounter<long>("stayflow.job.outcome", unit: "{run}");
         _notifications = _meter.CreateCounter<long>("stayflow.notification", unit: "{notification}");
         _businessEvents = _meter.CreateCounter<long>("stayflow.business.event", unit: "{event}");
+        _stockMovements = _meter.CreateCounter<long>("stayflow.inventory.movement", unit: "{movement}");
+        _lowStock = _meter.CreateCounter<long>("stayflow.inventory.low_stock", unit: "{event}");
         _meter.CreateObservableGauge("stayflow.outbox.pending", () => Interlocked.Read(ref _outboxPending), "{message}");
         _meter.CreateObservableGauge(
             "stayflow.outbox.oldest_age",
@@ -48,6 +52,11 @@ public sealed class StayFlowMetrics : IDisposable
 
     public void RecordBusinessEvent(string eventName) =>
         _businessEvents.Add(1, new KeyValuePair<string, object?>("event", eventName));
+
+    public void RecordStockMovement(string type) =>
+        _stockMovements.Add(1, new KeyValuePair<string, object?>("type", type));
+
+    public void RecordLowStock() => _lowStock.Add(1);
 
     public void Dispose() => _meter.Dispose();
 

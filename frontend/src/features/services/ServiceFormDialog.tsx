@@ -42,7 +42,7 @@ import {
 
 const schema = z.object({
   name: z.string().min(1, "Required").max(120),
-  price: z.coerce.number().min(0, "Must be ≥ 0"),
+  price: z.coerce.number<number>().min(0, "Must be ≥ 0"),
   category: z.enum(SERVICE_CATEGORIES),
   description: z.string().max(1000).optional(),
 });

@@ -56,7 +56,7 @@ product narrative is built around three workflows:
 |---|---|---|
 | Launch a property | A hotel can configure inventory, pricing, roles and enabled modules quickly. | Tenants, rooms, room types, services, tenant features, RBAC. |
 | Booking to checkout | A guest can book, staff can manage the stay, and finance can invoice cleanly. | Public booking, reservations lifecycle, guest portal, orders, invoices. |
-| Daily operations | Staff can coordinate the work that keeps rooms sellable and guests moving. | Front Desk Today board, housekeeping, maintenance, room status, reports, audit. |
+| Daily operations | Staff can coordinate the work that keeps rooms sellable and guests moving. | Front Desk Today board, housekeeping, maintenance, inventory and procurement, room status, reports, audit. |
 
 The technical platform matters because these flows require tenant isolation, secure auth, reliable
 background jobs, observable operations and repeatable deployments. Those capabilities are supporting
@@ -185,6 +185,8 @@ changes fail CI.
 
 ## Run it locally
 
+> There is no live deployment: the project runs locally with Docker. The Azure and Neon setup below is kept as reference.
+
 Everything (web + API + database lifecycle job + PostgreSQL + Redis + MongoDB + RabbitMQ + Prometheus + Grafana) comes up with one command:
 
 ```bash
@@ -292,7 +294,7 @@ GitHub Actions provides the DevSecOps baseline:
 
 1. **ci.yml** — restore/build/test backend, lint/typecheck/test/build frontend, run Playwright E2E, CodeQL, secret/IaC scans, Docker builds and Trivy image gates.
 2. **dependency-review.yml** — blocks high-risk dependency changes in PRs.
-3. **deploy-azure.yml** — provisions Azure with Bicep, builds immutable images, pushes to GHCR and deploys Container Apps using GitHub OIDC.
+3. **deploy-azure.yml** — provisions Azure with Bicep, builds immutable images, pushes to GHCR and deploys Container Apps using GitHub OIDC (manual trigger only).
 5. **dependabot.yml** — keeps GitHub Actions, NuGet, npm and Docker bases current.
 
 See [`docs/DEVSECOPS.md`](docs/DEVSECOPS.md) for the control map.
@@ -310,7 +312,7 @@ az deployment group create \
   --template-file deploy/azure/main.bicep
 ```
 
-The automated path is `.github/workflows/deploy-azure.yml`. It publishes images to GHCR instead of ACR to avoid Azure Container Registry charges. Configure the required GitHub secrets from [`deploy/azure/README.md`](deploy/azure/README.md), then push to `main` or run the workflow manually.
+The automated path is `.github/workflows/deploy-azure.yml`. It publishes images to GHCR instead of ACR to avoid Azure Container Registry charges. Configure the required GitHub secrets from [`deploy/azure/README.md`](deploy/azure/README.md), then run the workflow manually.
 
 ---
 

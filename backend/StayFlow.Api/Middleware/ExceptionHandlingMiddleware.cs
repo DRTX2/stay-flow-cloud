@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using StayFlow.Application.Common.Exceptions;
 using StayFlow.Domain.Common;
 
@@ -33,6 +34,10 @@ public sealed class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Ex
         catch (ReservationConflictException ex)
         {
             await WriteProblemAsync(context, Problem(StatusCodes.Status409Conflict, "Reservation conflict.", ex.Message));
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            await WriteProblemAsync(context, Problem(StatusCodes.Status409Conflict, "Concurrency conflict.", "The inventory changed while this request was being processed. Retry with fresh data."));
         }
         catch (DomainException ex)
         {

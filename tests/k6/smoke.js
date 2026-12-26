@@ -16,8 +16,8 @@ export const options = {
   },
 };
 
-const webUrl = (__ENV.TARGET_WEB_URL ?? "https://stayflow-prod-web.purplebay-4e22b9c6.westus3.azurecontainerapps.io").replace(/\/$/, "");
-const apiUrl = (__ENV.TARGET_API_URL ?? "https://stayflow-prod-api.purplebay-4e22b9c6.westus3.azurecontainerapps.io").replace(/\/$/, "");
+const webUrl = (__ENV.TARGET_WEB_URL ?? "http://localhost:3000").replace(/\/$/, "");
+const apiUrl = (__ENV.TARGET_API_URL ?? "http://localhost:8080").replace(/\/$/, "");
 const adminEmail = __ENV.ADMIN_EMAIL ?? "admin@stayflow.local";
 const adminPassword = __ENV.ADMIN_PASSWORD;
 

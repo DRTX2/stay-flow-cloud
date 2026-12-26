@@ -31,6 +31,8 @@ public static class Roles
             Permissions.OrdersManage,
             Permissions.StaffManage,
             Permissions.FeaturesManage,
+            Permissions.InventoryRead, Permissions.InventoryManage,
+            Permissions.ProcurementRead, Permissions.ProcurementManage,
         ],
         [Admin] =
         [
@@ -46,6 +48,8 @@ public static class Roles
             Permissions.OrdersManage,
             Permissions.StaffManage,
             Permissions.FeaturesManage,
+            Permissions.InventoryRead, Permissions.InventoryManage,
+            Permissions.ProcurementRead, Permissions.ProcurementManage,
         ],
         [Manager] =
         [
@@ -60,6 +64,8 @@ public static class Roles
             Permissions.MaintenanceManage,
             Permissions.OrdersManage,
             Permissions.StaffManage,
+            Permissions.InventoryRead, Permissions.InventoryManage,
+            Permissions.ProcurementRead, Permissions.ProcurementManage,
         ],
         [FrontDesk] =
         [
@@ -71,6 +77,7 @@ public static class Roles
             Permissions.HousekeepingManage,
             Permissions.MaintenanceManage,
             Permissions.OrdersManage,
+            Permissions.InventoryRead,
         ],
         [Receptionist] =
         [
@@ -82,6 +89,7 @@ public static class Roles
             Permissions.HousekeepingManage,
             Permissions.MaintenanceManage,
             Permissions.OrdersManage,
+            Permissions.InventoryRead,
         ],
         [Housekeeping] =
         [
@@ -93,12 +101,14 @@ public static class Roles
         [
             Permissions.RoomsRead,
             Permissions.MaintenanceManage,
+            Permissions.InventoryRead, Permissions.InventoryManage,
         ],
         [Staff] =
         [
             Permissions.RoomsRead,
             Permissions.ServicesRead,
             Permissions.OrdersManage,
+            Permissions.InventoryRead,
         ],
         [Customer] =
         [

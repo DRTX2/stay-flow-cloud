@@ -34,8 +34,8 @@ import {
 
 const schema = z.object({
   name: z.string().min(1, "Required").max(100),
-  baseRate: z.coerce.number().min(0, "Must be ≥ 0"),
-  maxOccupancy: z.coerce.number().int().min(1, "At least 1").max(20),
+  baseRate: z.coerce.number<number>().min(0, "Must be ≥ 0"),
+  maxOccupancy: z.coerce.number<number>().int().min(1, "At least 1").max(20),
   description: z.string().max(1000).optional(),
 });
 

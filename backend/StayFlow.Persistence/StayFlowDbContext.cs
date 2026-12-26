@@ -1,5 +1,5 @@
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using StayFlow.Application.Common.Abstractions;
@@ -9,8 +9,10 @@ using StayFlow.Domain.BookingEnquiries;
 using StayFlow.Domain.Feedback;
 using StayFlow.Domain.Guests;
 using StayFlow.Domain.Housekeeping;
+using StayFlow.Domain.Inventory;
 using StayFlow.Domain.Maintenance;
 using StayFlow.Domain.Orders;
+using StayFlow.Domain.Procurement;
 using StayFlow.Domain.Reservations;
 using StayFlow.Domain.Rooms;
 using StayFlow.Domain.Services;
@@ -55,6 +57,14 @@ public sealed class StayFlowDbContext : IdentityDbContext<ApplicationUser, Appli
     public DbSet<HousekeepingTask> HousekeepingTasks => Set<HousekeepingTask>();
     public DbSet<WorkOrder> WorkOrders => Set<WorkOrder>();
     public DbSet<Order> Orders => Set<Order>();
+    public DbSet<InventoryCategory> InventoryCategories => Set<InventoryCategory>();
+    public DbSet<StockLocation> StockLocations => Set<StockLocation>();
+    public DbSet<InventoryItem> InventoryItems => Set<InventoryItem>();
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+    public DbSet<Supplier> Suppliers => Set<Supplier>();
+    public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
+    public DbSet<PurchaseReceipt> PurchaseReceipts => Set<PurchaseReceipt>();
+    public DbSet<ServiceItemRecipeComponent> ServiceItemRecipeComponents => Set<ServiceItemRecipeComponent>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     public DbSet<PortalGuestInvitation> PortalGuestInvitations => Set<PortalGuestInvitation>();
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -115,11 +125,20 @@ public sealed class StayFlowDbContext : IdentityDbContext<ApplicationUser, Appli
         builder.Entity<HousekeepingTask>().HasQueryFilter(e => e.TenantId == _tenantId && !e.IsDeleted);
         builder.Entity<WorkOrder>().HasQueryFilter(e => e.TenantId == _tenantId && !e.IsDeleted);
         builder.Entity<Order>().HasQueryFilter(e => e.TenantId == _tenantId && !e.IsDeleted);
+        builder.Entity<InventoryCategory>().HasQueryFilter(e => e.TenantId == _tenantId && !e.IsDeleted);
+        builder.Entity<StockLocation>().HasQueryFilter(e => e.TenantId == _tenantId && !e.IsDeleted);
+        builder.Entity<InventoryItem>().HasQueryFilter(e => e.TenantId == _tenantId && !e.IsDeleted);
+        builder.Entity<StockMovement>().HasQueryFilter(e => e.TenantId == _tenantId && !e.IsDeleted);
+        builder.Entity<Supplier>().HasQueryFilter(e => e.TenantId == _tenantId && !e.IsDeleted);
+        builder.Entity<PurchaseOrder>().HasQueryFilter(e => e.TenantId == _tenantId && !e.IsDeleted);
+        builder.Entity<PurchaseReceipt>().HasQueryFilter(e => e.TenantId == _tenantId && !e.IsDeleted);
+        builder.Entity<ServiceItemRecipeComponent>().HasQueryFilter(e => e.TenantId == _tenantId && !e.IsDeleted);
         builder.Entity<InAppNotification>().HasQueryFilter(e => e.TenantId == _tenantId);
     }
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
+        EnsureStockLedgerIsAppendOnly();
         try
         {
             return await base.SaveChangesAsync(cancellationToken);
@@ -131,6 +150,20 @@ public sealed class StayFlowDbContext : IdentityDbContext<ApplicationUser, Appli
         })
         {
             throw new ReservationConflictException();
+        }
+    }
+
+    public override int SaveChanges()
+    {
+        EnsureStockLedgerIsAppendOnly();
+        return base.SaveChanges();
+    }
+
+    private void EnsureStockLedgerIsAppendOnly()
+    {
+        if (ChangeTracker.Entries<StockMovement>().Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
+        {
+            throw new InvalidOperationException("Stock movements are immutable ledger entries.");
         }
     }
 }

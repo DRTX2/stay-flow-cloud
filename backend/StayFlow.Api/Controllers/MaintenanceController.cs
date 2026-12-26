@@ -35,4 +35,11 @@ public sealed class MaintenanceController : ApiControllerBase
     }
 
     public sealed record ResolveWorkOrderBody(string? Notes);
+
+    [HttpPost("work-orders/{id:guid}/parts")]
+    [Authorize(Policy = Permissions.MaintenanceManage)]
+    public async Task<IActionResult> ConsumePart(Guid id, [FromBody] ConsumePartBody body)
+        => Ok(new { id = await Sender.Send(new ConsumeMaintenancePartCommand(id, body.InventoryItemId, body.Quantity, body.Reference, body.Reason)) });
+
+    public sealed record ConsumePartBody(Guid InventoryItemId, decimal Quantity, string Reference, string? Reason);
 }

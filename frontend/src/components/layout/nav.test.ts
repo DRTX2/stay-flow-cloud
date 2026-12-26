@@ -49,4 +49,20 @@ describe("dashboard navigation metadata", () => {
     expect(adminRoutes).toContain("/dashboard/integrations");
     expect(staffRoutes).not.toContain("/dashboard/integrations");
   });
+
+  it("shows inventory and procurement independently by read permission", () => {
+    const inventoryRoutes = getVisibleNavSections({
+      permissions: ["inventory:read"],
+      roles: ["Staff"],
+    }).flatMap((section) => section.items.map((item) => item.href));
+    const procurementRoutes = getVisibleNavSections({
+      permissions: ["procurement:read"],
+      roles: ["Staff"],
+    }).flatMap((section) => section.items.map((item) => item.href));
+
+    expect(inventoryRoutes).toContain("/dashboard/inventory");
+    expect(inventoryRoutes).not.toContain("/dashboard/procurement");
+    expect(procurementRoutes).toContain("/dashboard/procurement");
+    expect(procurementRoutes).not.toContain("/dashboard/inventory");
+  });
 });
