@@ -50,7 +50,7 @@ const createSchema = (locale: Locale) =>
       checkIn: z.string().min(1, locale === "es" ? "Obligatorio" : "Required"),
       checkOut: z.string().min(1, locale === "es" ? "Obligatorio" : "Required"),
       guests: z.coerce
-        .number()
+        .number<number>()
         .int()
         .min(1, locale === "es" ? "Mínimo 1" : "At least 1")
         .max(20),

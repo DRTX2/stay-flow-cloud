@@ -38,9 +38,9 @@ import { createRoomAction } from "@/app/dashboard/rooms/actions";
 const schema = z.object({
   number: z.string().min(1, "Required").max(20),
   roomTypeId: z.string().min(1, "Select a room type"),
-  basePrice: z.coerce.number().min(0, "Must be ≥ 0"),
-  capacity: z.coerce.number().int().min(1, "At least 1").max(20),
-  floor: z.coerce.number().int().min(0, "Must be ≥ 0"),
+  basePrice: z.coerce.number<number>().min(0, "Must be ≥ 0"),
+  capacity: z.coerce.number<number>().int().min(1, "At least 1").max(20),
+  floor: z.coerce.number<number>().int().min(0, "Must be ≥ 0"),
 });
 
 type FormValues = z.infer<typeof schema>;
