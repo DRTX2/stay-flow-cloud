@@ -38,7 +38,8 @@ export async function apiFetch(
     if (token) merged.set("Authorization", `Bearer ${token}`);
   }
 
-  const url = path.startsWith("http") ? path : `${serverConfig.apiInternalUrl}${path}`;
+  // Always relative to the API: the bearer token must never leave for another host.
+  const url = `${serverConfig.apiInternalUrl}${path}`;
   return fetch(url, { ...rest, headers: merged, cache: cache ?? "no-store" });
 }
 
