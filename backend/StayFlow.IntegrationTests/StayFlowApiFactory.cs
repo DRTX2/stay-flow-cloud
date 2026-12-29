@@ -11,8 +11,7 @@ namespace StayFlow.IntegrationTests;
 /// </summary>
 public sealed class StayFlowApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _database = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
+    private readonly PostgreSqlContainer _database = new PostgreSqlBuilder("postgres:16-alpine")
         .Build();
 
     public string DatabaseConnectionString => _database.GetConnectionString();
