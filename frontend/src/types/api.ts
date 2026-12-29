@@ -90,11 +90,7 @@ export interface RevenueReport {
 }
 
 export type ReservationStatus =
-  | "Pending"
-  | "Confirmed"
-  | "CheckedIn"
-  | "CheckedOut"
-  | "Cancelled";
+  "Pending" | "Confirmed" | "CheckedIn" | "CheckedOut" | "Cancelled";
 
 export interface Reservation {
   id: string;

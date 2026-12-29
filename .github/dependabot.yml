@@ -1,40 +1,25 @@
+# One grouped pull request per ecosystem a month. Major versions are upgraded by hand: they usually need code changes.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
-    schedule:
-      interval: weekly
-    groups:
-      github-actions:
-        patterns: ['*']
+    schedule: { interval: monthly }
+    groups: { all: { patterns: ['*'] } }
 
   - package-ecosystem: nuget
     directory: /backend
-    schedule:
-      interval: weekly
-    groups:
-      dotnet:
-        patterns: ['*']
+    schedule: { interval: monthly }
+    groups: { all: { patterns: ['*'] } }
+    ignore: [{ dependency-name: '*', update-types: ['version-update:semver-major'] }]
 
   - package-ecosystem: npm
     directory: /frontend
-    schedule:
-      interval: weekly
-    groups:
-      frontend:
-        patterns: ['*']
+    schedule: { interval: monthly }
+    groups: { all: { patterns: ['*'] } }
+    ignore: [{ dependency-name: '*', update-types: ['version-update:semver-major'] }]
 
   - package-ecosystem: docker
-    directory: /backend/StayFlow.Api
-    schedule:
-      interval: weekly
-
-  - package-ecosystem: docker
-    directory: /backend/StayFlow.NotificationService
-    schedule:
-      interval: weekly
-
-  - package-ecosystem: docker
-    directory: /frontend
-    schedule:
-      interval: weekly
+    directories: [/backend/StayFlow.Api, /backend/StayFlow.NotificationService, /frontend]
+    schedule: { interval: monthly }
+    groups: { all: { patterns: ['*'] } }
+    ignore: [{ dependency-name: '*', update-types: ['version-update:semver-major'] }]
