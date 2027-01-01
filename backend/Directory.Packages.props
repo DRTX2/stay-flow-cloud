@@ -55,7 +55,7 @@
     <PackageVersion Include="MassTransit.RabbitMQ" Version="8.5.13" />
   </ItemGroup>
   <ItemGroup Label="Storage / S3">
-    <PackageVersion Include="AWSSDK.S3" Version="4.1.100.2" />
+    <PackageVersion Include="AWSSDK.S3" Version="4.1.100.3" />
   </ItemGroup>
   <ItemGroup Label="Caching / Redis">
     <PackageVersion Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="10.0.16" />
